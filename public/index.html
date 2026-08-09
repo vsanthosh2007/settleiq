@@ -756,6 +756,44 @@
       height: 18px;
     }
 
+    /* FEEDBACK MODAL STYLES */
+    .feedback-stars {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 16px 0 20px;
+    }
+    .feedback-star {
+      font-size: 32px;
+      color: #e5e5e5;
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.15s ease, transform 0.15s ease;
+    }
+    .feedback-star.selected,
+    .feedback-star:hover {
+      color: #000000;
+      transform: scale(1.1);
+    }
+    .feedback-textarea {
+      width: 100%;
+      height: 80px;
+      padding: 12px;
+      border: 1px solid #e5e5e5;
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: #111;
+      outline: none;
+      resize: vertical;
+      margin-bottom: 20px;
+      transition: border-color 0.15s;
+    }
+    .feedback-textarea:focus {
+      border-color: #000000;
+      box-shadow: 0 0 0 2px rgba(0,0,0,0.08);
+    }
+
     /* ACCOUNT INFO MODAL */
     .account-modal-overlay {
       position: fixed;
@@ -2259,6 +2297,12 @@
           document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
         }, 500);
 
+        if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+          setTimeout(() => {
+            showFeedbackModal();
+          }, 2000);
+        }
+
         // SAVE REPORT TO FIRESTORE IMMEDIATELY AFTER DISPLAYING RESULT
         if (typeof firebase !== 'undefined' && firebase.auth) {
           const user = firebase.auth().currentUser;
@@ -2279,8 +2323,11 @@
                 allInputs: profile,
                 fullResultJSON: data.result
               })
-              .then(() => {
-                console.log('Report saved successfully');
+              .then((docRef) => {
+                if (docRef && docRef.id) {
+                  lastSavedReportId = docRef.id;
+                }
+                console.log('Report saved successfully', lastSavedReportId);
               })
               .catch(err => console.error('Error saving report:', err));
           }
@@ -3190,6 +3237,74 @@
         console.error('Modal sign-in error:', err);
       }
     }
+
+    // FEEDBACK POPUP LOGIC & FIRESTORE SAVE
+    let lastSavedReportId = null;
+    let currentFeedbackRating = 0;
+
+    function setFeedbackRating(rating) {
+      currentFeedbackRating = rating;
+      updateFeedbackStars(rating);
+    }
+
+    function highlightFeedbackStars(rating) {
+      updateFeedbackStars(rating);
+    }
+
+    function resetFeedbackStars() {
+      updateFeedbackStars(currentFeedbackRating);
+    }
+
+    function updateFeedbackStars(rating) {
+      const container = document.getElementById('feedbackStarsContainer');
+      if (!container) return;
+      const stars = container.querySelectorAll('.feedback-star');
+      stars.forEach((star, index) => {
+        if (index < rating) {
+          star.classList.add('selected');
+        } else {
+          star.classList.remove('selected');
+        }
+      });
+    }
+
+    function showFeedbackModal() {
+      if (typeof firebase === 'undefined' || !firebase.auth || !firebase.auth().currentUser) return;
+      currentFeedbackRating = 0;
+      updateFeedbackStars(0);
+      const commentEl = document.getElementById('feedbackComment');
+      if (commentEl) commentEl.value = '';
+      const overlay = document.getElementById('feedbackModalOverlay');
+      if (overlay) overlay.classList.add('active');
+    }
+
+    function closeFeedbackModal() {
+      const overlay = document.getElementById('feedbackModalOverlay');
+      if (overlay) overlay.classList.remove('active');
+    }
+
+    async function submitFeedback() {
+      const commentVal = document.getElementById('feedbackComment') ? document.getElementById('feedbackComment').value.trim() : '';
+      closeFeedbackModal();
+      if (typeof firebase === 'undefined' || !firebase.auth || !db) return;
+      const user = firebase.auth().currentUser;
+      if (!user) return;
+
+      try {
+        await db.collection('feedback').add({
+          userId: user.uid,
+          userEmail: user.email || '',
+          rating: currentFeedbackRating,
+          comment: commentVal,
+          timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+          reportId: lastSavedReportId || null
+        });
+        console.log('Feedback saved to Firestore successfully');
+        showToast('Thank you for your feedback!');
+      } catch (err) {
+        console.error('Feedback submit error:', err);
+      }
+    }
   </script>
 
   <!-- SIGN-IN REQUIRED MODAL -->
@@ -3203,6 +3318,29 @@
         Sign in with Google
       </button>
       <button class="signin-modal-btn secondary" onclick="closeSignInModal()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- FEEDBACK POPUP MODAL -->
+  <div class="signin-modal-overlay" id="feedbackModalOverlay" onclick="if(event.target===this)closeFeedbackModal()">
+    <div class="signin-modal">
+      <div class="signin-modal-icon">⭐</div>
+      <h3>Your Feedback</h3>
+      <p>How was your AI settlement report?</p>
+      
+      <div class="feedback-stars" id="feedbackStarsContainer">
+        <span class="feedback-star" onclick="setFeedbackRating(1)" onmouseover="highlightFeedbackStars(1)" onmouseout="resetFeedbackStars()">★</span>
+        <span class="feedback-star" onclick="setFeedbackRating(2)" onmouseover="highlightFeedbackStars(2)" onmouseout="resetFeedbackStars()">★</span>
+        <span class="feedback-star" onclick="setFeedbackRating(3)" onmouseover="highlightFeedbackStars(3)" onmouseout="resetFeedbackStars()">★</span>
+        <span class="feedback-star" onclick="setFeedbackRating(4)" onmouseover="highlightFeedbackStars(4)" onmouseout="resetFeedbackStars()">★</span>
+        <span class="feedback-star" onclick="setFeedbackRating(5)" onmouseover="highlightFeedbackStars(5)" onmouseout="resetFeedbackStars()">★</span>
+      </div>
+
+      <label style="display:block;text-align:left;font-size:13px;font-weight:600;color:#333;margin-bottom:6px;">What could be better?</label>
+      <textarea id="feedbackComment" class="feedback-textarea" placeholder="Optional comments or suggestions..."></textarea>
+
+      <button class="signin-modal-btn primary" onclick="submitFeedback()">Submit Feedback</button>
+      <button class="signin-modal-btn secondary" onclick="closeFeedbackModal()">Skip</button>
     </div>
   </div>
 
