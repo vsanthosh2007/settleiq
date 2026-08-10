@@ -1209,6 +1209,16 @@
       <div class="form-card">
         <div class="form-title-head">Your Settlement Profile</div>
 
+        <!-- PROFILE TABS NAVIGATION -->
+        <div class="profile-tabs" style="display:flex;gap:12px;margin-top:20px;margin-bottom:28px;border-bottom:2px solid #e5e5e5;padding-bottom:0;">
+          <button type="button" id="tab1Btn" onclick="switchProfileTab('recommend')" class="profile-tab-btn active" style="padding:12px 20px;font-size:15px;font-weight:600;background:none;border:none;border-bottom:3px solid #000000;color:#111111;cursor:pointer;margin-bottom:-2px;transition:all 0.2s ease;">
+            🧭 I don’t know which country
+          </button>
+          <button type="button" id="tab2Btn" onclick="switchProfileTab('specific')" class="profile-tab-btn" style="padding:12px 20px;font-size:15px;font-weight:600;background:none;border:none;border-bottom:3px solid transparent;color:#666666;cursor:pointer;margin-bottom:-2px;transition:all 0.2s ease;">
+            🎯 I already know the country
+          </button>
+        </div>
+
         <form id="settleForm" onsubmit="handleFormSubmit(event)">
           <div class="form-grid">
 
@@ -1547,6 +1557,135 @@
             Evaluating 24 factors across 50+ countries with Google Gemini AI...
           </div>
         </form>
+
+        <!-- TAB 2 FORM: SPECIFIC COUNTRY ANALYSIS -->
+        <div id="specificCountryTabContainer" style="display:none;margin-top:12px;">
+          <form id="specificCountryForm" onsubmit="handleSpecificCountrySubmit(event)">
+            <div class="form-grid">
+
+              <!-- 1. Target Country Selection (Primary) -->
+              <div class="form-group span-2">
+                <label>Target Country to Analyze (Required)</label>
+                <div class="custom-select-wrapper">
+                  <div class="input-control custom-select-trigger" id="targetCountryTrigger" onclick="toggleTargetCountryDropdown()">
+                    <span id="selectedTargetCountryText">🇨🇦 Canada</span>
+                    <span style="font-size: 12px; color: #666666;">▼</span>
+                  </div>
+                  <div class="custom-select-dropdown" id="targetCountryDropdown">
+                    <input type="text" class="custom-select-search" id="targetCountrySearch" placeholder="Search target country..." oninput="filterTargetCountries(this.value)" onclick="event.stopPropagation()" />
+                    <div id="targetCountryListOptions"></div>
+                  </div>
+                </div>
+                <input type="hidden" id="targetCountryValue" value="Canada" />
+                <p style="font-size:12px;color:#666;margin-top:6px;">Select the specific country you want to evaluate.</p>
+              </div>
+
+              <!-- 2. Passport Nationality (Optional) -->
+              <div class="form-group">
+                <label>Passport Nationality (Optional)</label>
+                <div class="custom-select-wrapper">
+                  <div class="input-control custom-select-trigger" id="tab2NationalityTrigger" onclick="toggleTab2NationalityDropdown()">
+                    <span id="selectedTab2NationalityText">🌐 Not specified (Any passport)</span>
+                    <span style="font-size: 12px; color: #666666;">▼</span>
+                  </div>
+                  <div class="custom-select-dropdown" id="tab2NationalityDropdown">
+                    <input type="text" class="custom-select-search" id="tab2NationalitySearch" placeholder="Search country..." oninput="filterTab2Countries(this.value)" onclick="event.stopPropagation()" />
+                    <div id="tab2CountryListOptions"></div>
+                  </div>
+                </div>
+                <input type="hidden" id="tab2NationalityValue" value="Not specified" />
+              </div>
+
+              <!-- 3. Age (Optional) -->
+              <div class="form-group">
+                <label for="tab2Age">Age (Optional)</label>
+                <input type="number" id="tab2Age" name="tab2Age" placeholder="e.g. 28 (Leave blank for no preference)" min="18" max="80" style="width:100%;padding:12px 16px;border:1px solid #e5e5e5;border-radius:8px;font-size:15px;" />
+                <p style="font-size:12px;color:#999;margin-top:6px;">Leave empty if you don't want to specify age.</p>
+              </div>
+
+              <!-- 4. Gender (Optional) -->
+              <div class="form-group">
+                <label for="tab2Gender">Gender (Optional)</label>
+                <select id="tab2Gender">
+                  <option value="Not specified" selected>Not specified / No preference</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Non-binary">Non-binary</option>
+                  <option value="Prefer not to say">Prefer not to say</option>
+                </select>
+              </div>
+
+              <!-- 5. Profession / Occupation (Optional) -->
+              <div class="form-group">
+                <label for="tab2Profession">Profession / Occupation (Optional)</label>
+                <input type="text" id="tab2Profession" placeholder="e.g. Software Engineer, Doctor (Leave blank for no preference)" />
+              </div>
+
+              <!-- 6. Education Level (Optional) -->
+              <div class="form-group">
+                <label for="tab2Education">Education Level (Optional)</label>
+                <select id="tab2Education">
+                  <option value="Not specified" selected>Not specified / No preference</option>
+                  <option value="High School">High School</option>
+                  <option value="Diploma / Vocational">Diploma / Vocational</option>
+                  <option value="Bachelor's Degree">Bachelor's Degree</option>
+                  <option value="Master's Degree">Master's Degree</option>
+                  <option value="PhD / Doctorate">PhD / Doctorate</option>
+                  <option value="Professional Degree (Medicine/Law)">Professional Degree (Medicine/Law)</option>
+                </select>
+              </div>
+
+              <!-- 7. Work Experience (Optional) -->
+              <div class="form-group">
+                <label for="tab2Experience">Work Experience (Optional)</label>
+                <select id="tab2Experience">
+                  <option value="Not specified" selected>Not specified / No preference</option>
+                  <option value="Less than 1 year">Less than 1 year</option>
+                  <option value="1-3 years">1–3 years</option>
+                  <option value="3-5 years">3–5 years</option>
+                  <option value="5-10 years">5–10 years</option>
+                  <option value="10+ years">10+ years</option>
+                </select>
+              </div>
+
+              <!-- 8. Monthly Budget & Currency (Optional) -->
+              <div class="form-group span-2">
+                <label for="tab2Budget">Current Monthly Expenses & Currency (Optional)</label>
+                <div style="display: flex; gap: 12px; flex-wrap: wrap; width: 100%;">
+                  <input type="number" id="tab2Budget" placeholder="e.g. 50000 (optional)" style="flex: 1 1 300px; width: 100%; min-width: 0;" />
+                  <select id="tab2Currency" style="flex: 1 1 220px; width: 100%; min-width: 0;">
+                    <option value="INR" selected>🇮🇳 Indian Rupee (₹ INR)</option>
+                    <option value="USD">🇺🇸 US Dollar ($ USD)</option>
+                    <option value="EUR">🇪🇺 Euro (€ EUR)</option>
+                    <option value="GBP">🇬🇧 British Pound (£ GBP)</option>
+                    <option value="AED">🇦🇪 UAE Dirham (AED)</option>
+                    <option value="SGD">🇸🇬 Singapore Dollar (SGD)</option>
+                    <option value="AUD">🇦🇺 Australian Dollar (AUD)</option>
+                    <option value="CAD">🇨🇦 Canadian Dollar (CAD)</option>
+                    <option value="NZD">🇳🇿 New Zealand Dollar (NZD)</option>
+                    <option value="CHF">🇨🇭 Swiss Franc (CHF)</option>
+                    <option value="JPY">🇯🇵 Japanese Yen (¥ JPY)</option>
+                    <option value="OTHER">🌐 Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- 9. Additional Personal Context (Optional) -->
+              <div class="form-group span-2">
+                <label for="tab2AdditionalContext">Additional Details or Specific Questions (Optional)</label>
+                <textarea id="tab2AdditionalContext" rows="3" placeholder="e.g. Interested in Express Entry PR, have 2 kids, prefer coastal cities..."></textarea>
+              </div>
+
+            </div>
+
+            <!-- SUBMIT BUTTON TAB 2 -->
+            <div style="margin-top: 32px; text-align: center;">
+              <button type="submit" id="tab2SubmitBtn" class="btn-submit">
+                Analyze Target Country →
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   </section>
@@ -2441,6 +2580,263 @@
       const term = String(searchTerm !== undefined ? searchTerm : '').toLowerCase().trim();
       const filtered = WORLD_LANGUAGES.filter(l => l.toLowerCase().includes(term));
       renderLanguageOptions(filtered);
+    }
+
+    // PROFILE TABS SYSTEM LOGIC
+    function switchProfileTab(tabName) {
+      const tab1Btn = document.getElementById('tab1Btn');
+      const tab2Btn = document.getElementById('tab2Btn');
+      const defaultForm = document.getElementById('settleForm');
+      const specificContainer = document.getElementById('specificCountryTabContainer');
+
+      if (!tab1Btn || !tab2Btn || !defaultForm || !specificContainer) return;
+
+      if (tabName === 'specific') {
+        defaultForm.style.display = 'none';
+        specificContainer.style.display = 'block';
+
+        tab1Btn.style.borderBottom = '3px solid transparent';
+        tab1Btn.style.color = '#666666';
+        tab1Btn.classList.remove('active');
+
+        tab2Btn.style.borderBottom = '3px solid #000000';
+        tab2Btn.style.color = '#111111';
+        tab2Btn.classList.add('active');
+
+        renderTargetCountryOptions(FLAG_COUNTRIES);
+        renderTab2NationalityOptions(FLAG_COUNTRIES);
+      } else {
+        defaultForm.style.display = 'block';
+        specificContainer.style.display = 'none';
+
+        tab1Btn.style.borderBottom = '3px solid #000000';
+        tab1Btn.style.color = '#111111';
+        tab1Btn.classList.add('active');
+
+        tab2Btn.style.borderBottom = '3px solid transparent';
+        tab2Btn.style.color = '#666666';
+        tab2Btn.classList.remove('active');
+      }
+    }
+
+    // TAB 2 SEARCHABLE DROPDOWNS & STEPPERS
+    function toggleTargetCountryDropdown() {
+      const dropdown = document.getElementById('targetCountryDropdown');
+      if (dropdown) dropdown.classList.toggle('open');
+      if (dropdown && dropdown.classList.contains('open')) {
+        document.getElementById('targetCountrySearch').focus();
+      }
+    }
+
+    function renderTargetCountryOptions(list) {
+      const container = document.getElementById('targetCountryListOptions');
+      if (!container) return;
+      container.innerHTML = '';
+      if (!list || list.length === 0) {
+        container.innerHTML = '<div style="padding: 12px; color: #888; font-size: 14px; text-align: center;">No country found</div>';
+        return;
+      }
+      const currentVal = document.getElementById('targetCountryValue') ? document.getElementById('targetCountryValue').value : '';
+      list.forEach(c => {
+        const item = document.createElement('div');
+        item.className = 'country-option' + (c.name === currentVal ? ' selected' : '');
+        item.dataset.value = c.name;
+        item.style.cssText = 'padding: 10px; cursor: pointer; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 8px; font-size: 14px;';
+        item.innerHTML = `<span>${c.flag}</span> <span>${c.name}</span>`;
+        item.onclick = () => selectTargetCountry(c);
+        container.appendChild(item);
+      });
+    }
+
+    function filterTargetCountries(searchTerm) {
+      const term = String(searchTerm || '').toLowerCase().trim();
+      const filtered = FLAG_COUNTRIES.filter(c => c.name.toLowerCase().includes(term));
+      renderTargetCountryOptions(filtered);
+    }
+
+    function selectTargetCountry(c) {
+      document.getElementById('selectedTargetCountryText').innerHTML = `${c.flag} ${c.name}`;
+      document.getElementById('targetCountryValue').value = c.name;
+      document.getElementById('targetCountryDropdown').classList.remove('open');
+    }
+
+    function toggleTab2NationalityDropdown() {
+      const dropdown = document.getElementById('tab2NationalityDropdown');
+      if (dropdown) dropdown.classList.toggle('open');
+      if (dropdown && dropdown.classList.contains('open')) {
+        document.getElementById('tab2NationalitySearch').focus();
+      }
+    }
+
+    function renderTab2NationalityOptions(list) {
+      const container = document.getElementById('tab2CountryListOptions');
+      if (!container) return;
+      container.innerHTML = '';
+      const currentVal = document.getElementById('tab2NationalityValue') ? document.getElementById('tab2NationalityValue').value : '';
+
+      // Add "Not specified (Any passport)" option at top
+      const defaultItem = document.createElement('div');
+      defaultItem.className = 'country-option' + (currentVal === 'Not specified' ? ' selected' : '');
+      defaultItem.dataset.value = 'Not specified';
+      defaultItem.style.cssText = 'padding: 10px; cursor: pointer; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: #555;';
+      defaultItem.innerHTML = `<span>🌐</span> <span>Not specified (Any passport)</span>`;
+      defaultItem.onclick = () => selectTab2Nationality({ name: 'Not specified (Any passport)', flag: '🌐', value: 'Not specified' });
+      container.appendChild(defaultItem);
+
+      if (!list || list.length === 0) return;
+
+      list.forEach(c => {
+        const item = document.createElement('div');
+        item.className = 'country-option' + (c.name === currentVal ? ' selected' : '');
+        item.dataset.value = c.name;
+        item.style.cssText = 'padding: 10px; cursor: pointer; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 8px; font-size: 14px;';
+        item.innerHTML = `<span>${c.flag}</span> <span>${c.name}</span>`;
+        item.onclick = () => selectTab2Nationality(c);
+        container.appendChild(item);
+      });
+    }
+
+    function filterTab2Countries(searchTerm) {
+      const term = String(searchTerm || '').toLowerCase().trim();
+      const filtered = FLAG_COUNTRIES.filter(c => c.name.toLowerCase().includes(term));
+      renderTab2NationalityOptions(filtered);
+    }
+
+    function selectTab2Nationality(c) {
+      const displayVal = (c.value === 'Not specified' || c.name === 'Not specified (Any passport)') ? '🌐 Not specified (Any passport)' : `${c.flag} ${c.name}`;
+      document.getElementById('selectedTab2NationalityText').innerHTML = displayVal;
+      document.getElementById('tab2NationalityValue').value = c.value || c.name;
+      document.getElementById('tab2NationalityDropdown').classList.remove('open');
+    }
+
+    // TAB 2 SUBMIT HANDLER — NO MANDATORY FIELD VALIDATION REQUIRED
+    async function handleSpecificCountrySubmit(event) {
+      event.preventDefault();
+      const submitBtn = document.getElementById('tab2SubmitBtn');
+      if (submitBtn && submitBtn.disabled) return;
+
+      // AUTH GATE — Require sign-in
+      if (typeof firebase !== 'undefined' && firebase.auth) {
+        const currentUser = firebase.auth().currentUser;
+        if (!currentUser) {
+          showSignInModal();
+          return;
+        }
+      }
+
+      const targetCountry = (document.getElementById('targetCountryValue') && document.getElementById('targetCountryValue').value) ? document.getElementById('targetCountryValue').value : 'Canada';
+
+      const profile = {
+        targetCountry: targetCountry,
+        nationality: (document.getElementById('tab2NationalityValue') && document.getElementById('tab2NationalityValue').value) ? document.getElementById('tab2NationalityValue').value : 'Not specified',
+        age: (document.getElementById('tab2Age') && document.getElementById('tab2Age').value.trim()) ? document.getElementById('tab2Age').value.trim() : 'Not specified',
+        gender: (document.getElementById('tab2Gender') && document.getElementById('tab2Gender').value) ? document.getElementById('tab2Gender').value : 'Not specified',
+        profession: (document.getElementById('tab2Profession') && document.getElementById('tab2Profession').value.trim()) ? document.getElementById('tab2Profession').value.trim() : 'General Professional / Skilled Worker',
+        education: (document.getElementById('tab2Education') && document.getElementById('tab2Education').value) ? document.getElementById('tab2Education').value : 'Not specified',
+        experience: (document.getElementById('tab2Experience') && document.getElementById('tab2Experience').value) ? document.getElementById('tab2Experience').value : 'Not specified',
+        budget: (document.getElementById('tab2Budget') && document.getElementById('tab2Budget').value.trim()) ? document.getElementById('tab2Budget').value.trim() : 'Standard cost of living',
+        currency: (document.getElementById('tab2Currency') && document.getElementById('tab2Currency').value) ? document.getElementById('tab2Currency').value : 'INR',
+        additionalContext: document.getElementById('tab2AdditionalContext') ? document.getElementById('tab2AdditionalContext').value.trim() : ''
+      };
+
+      // TOKEN / ELITE GATE
+      const currentUser = firebase.auth() ? firebase.auth().currentUser : null;
+      if (!isElite && userTokens <= 0) {
+        showToast("⚠️ You have 0 tokens remaining. Please buy tokens to generate report.");
+        showBuyTokensModal();
+        return;
+      }
+
+      // DEDUCT 1 TOKEN USING FIRESTORE TRANSACTION BEFORE CALLING API
+      let tokenDeducted = false;
+      if (!isElite && currentUser) {
+        try {
+          await deductTokenTransaction(currentUser.uid);
+          tokenDeducted = true;
+          updateNavbarTokenBadge();
+        } catch (tErr) {
+          console.error("Token deduction error:", tErr);
+          if (tErr.message === 'INSUFFICIENT_TOKENS') {
+            showToast("⚠️ You have 0 tokens remaining. Please buy tokens.");
+            showBuyTokensModal();
+          } else {
+            showToast("⚠️ Token error: " + tErr.message);
+          }
+          return;
+        }
+      }
+
+      if (submitBtn) submitBtn.disabled = true;
+      document.getElementById('loadingState').style.display = 'block';
+      document.getElementById('result').style.display = 'none';
+
+      try {
+        const response = await fetch('/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(profile)
+        });
+
+        const data = await response.json();
+        if (!response.ok || data.error) throw new Error(data.error || 'Server error.');
+
+        currentAIResult = data.result;
+        currentProfile = profile;
+        window.currentProfile = profile;
+        window.currentReport = data.result;
+
+        renderResults(data.result, profile);
+        document.getElementById('result').style.display = 'block';
+        document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+
+        setTimeout(() => {
+          document.getElementById('result').style.display = 'block';
+          document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+        }, 500);
+
+        if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+          setTimeout(() => {
+            showFeedbackModal();
+          }, 2000);
+        }
+
+        // SAVE REPORT TO FIRESTORE IMMEDIATELY AFTER DISPLAYING RESULT
+        if (typeof firebase !== 'undefined' && firebase.auth) {
+          const user = firebase.auth().currentUser;
+          if (user && db) {
+            db.collection('users')
+              .doc(user.uid)
+              .collection('reports')
+              .add({
+                timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                createdAt: new Date().toISOString(),
+                profession: profile.profession,
+                nationality: profile.nationality,
+                budget: profile.budget,
+                currency: profile.currency,
+                topCountry: targetCountry,
+                fullResultHTML: document.getElementById('result').innerHTML,
+                allInputs: profile,
+                fullResultJSON: data.result
+              })
+              .then((docRef) => {
+                if (docRef && docRef.id) {
+                  lastSavedReportId = docRef.id;
+                }
+              })
+              .catch(err => console.error('Error saving report:', err));
+          }
+        }
+
+      } catch (err) {
+        if (tokenDeducted && currentUser) {
+          await refundTokenTransaction(currentUser.uid);
+        }
+        showToast('⚠️ Error: ' + err.message);
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+        document.getElementById('loadingState').style.display = 'none';
+      }
     }
 
     async function handleFormSubmit(event) {

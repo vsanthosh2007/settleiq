@@ -138,10 +138,12 @@ app.post('/analyze', async (req, res) => {
     const workStyle = sanitize(rawBody.workStyle || 'Office job');
     const healthcare = sanitize(rawBody.healthcare || 'Universal free healthcare');
     const additionalContext = sanitize(rawBody.additionalContext || '');
+    const targetCountry = sanitize(rawBody.targetCountry || '');
 
     const prompt = `You are SettleIQ, the world's premier AI immigration advisor for the Build with Gemini XPRIZE. A user wants to permanently settle abroad.
 
 USER PROFILE:
+- Target Specific Country Selected by User: ${targetCountry || 'Not specified (Recommend top matches)'}
 - Passport Nationality: ${nationality}
 - User age: ${age} years old
 - Gender: ${gender}
@@ -167,6 +169,7 @@ Convert the user's current monthly expenses (${budget} ${currency}) to USD equiv
 4. Estimated monthly expenses in each recommended country in both USD and their home currency (${currency})
 
 CRITICAL REQUIREMENTS FOR YOUR RESPONSE:
+${targetCountry ? `- CRITICAL INSTRUCTION: The user specifically chose **${targetCountry}**. You MUST include **${targetCountry}** as the PRIMARY country (position 1 in the countries array) and provide exhaustive, highly detailed settlement data for **${targetCountry}**.` : ''}
 - Minimum 300 words per country section
 - Every metric must have an actual specific value — no placeholders, vague text, or TBD statements
 - Salary figures: specific monthly amounts for ${profession} in that country (gross and net after tax)
@@ -182,7 +185,7 @@ CRITICAL REQUIREMENTS FOR YOUR RESPONSE:
 - Do NOT use emoji for ratings — use text like Excellent (5/5) or Good (4/5) or numeric scores like 8/10
 - Factor age (${age}) specifically into PR points systems and residency qualification timelines.
 
-Recommend the TOP 3 countries for this person to settle permanently.
+${targetCountry ? `Provide deep analysis for **${targetCountry}** along with 2 relevant comparison countries.` : 'Recommend the TOP 3 countries for this person to settle permanently.'}
 
 Return ONLY valid JSON. No text outside JSON. Structure:
 {
