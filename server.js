@@ -420,19 +420,22 @@ app.post('/api/verify-payment', (req, res) => {
 
 const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || 'settleiq_webhook_2026';
 
-app.post('/api/razorpay-webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+app.post('/api/razorpay-webhook', express.raw({ type: '*/*' }), async (req, res) => {
   try {
+    const bodyStr = Buffer.isBuffer(req.body) 
+      ? req.body.toString() 
+      : JSON.stringify(req.body);
     const signature = req.headers['x-razorpay-signature'];
     const expectedSig = crypto
       .createHmac('sha256', webhookSecret)
-      .update(req.body)
+      .update(bodyStr)
       .toString('hex');
 
     if (signature !== expectedSig) {
       return res.status(400).json({ error: 'Invalid signature' });
     }
 
-    const event = JSON.parse(req.body);
+    const event = JSON.parse(bodyStr);
 
     if (event.event === 'payment.captured') {
       const userId = event.payload.payment.entity.notes &&
