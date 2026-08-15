@@ -1211,11 +1211,14 @@
         <div class="form-title-head">Your Settlement Profile</div>
 
         <!-- PROFILE TABS NAVIGATION -->
-        <div class="profile-tabs" style="display:flex;gap:12px;margin-top:20px;margin-bottom:28px;border-bottom:2px solid #e5e5e5;padding-bottom:0;">
-          <button type="button" id="tab1Btn" onclick="switchProfileTab('recommend')" class="profile-tab-btn active" style="padding:12px 20px;font-size:15px;font-weight:600;background:none;border:none;border-bottom:3px solid #000000;color:#111111;cursor:pointer;margin-bottom:-2px;transition:all 0.2s ease;">
+        <div class="profile-tabs"
+          style="display:flex;gap:12px;margin-top:20px;margin-bottom:28px;border-bottom:2px solid #e5e5e5;padding-bottom:0;">
+          <button type="button" id="tab1Btn" onclick="switchProfileTab('recommend')" class="profile-tab-btn active"
+            style="padding:12px 20px;font-size:15px;font-weight:600;background:none;border:none;border-bottom:3px solid #000000;color:#111111;cursor:pointer;margin-bottom:-2px;transition:all 0.2s ease;">
             🧭 I don’t know which country
           </button>
-          <button type="button" id="tab2Btn" onclick="switchProfileTab('specific')" class="profile-tab-btn" style="padding:12px 20px;font-size:15px;font-weight:600;background:none;border:none;border-bottom:3px solid transparent;color:#666666;cursor:pointer;margin-bottom:-2px;transition:all 0.2s ease;">
+          <button type="button" id="tab2Btn" onclick="switchProfileTab('specific')" class="profile-tab-btn"
+            style="padding:12px 20px;font-size:15px;font-weight:600;background:none;border:none;border-bottom:3px solid transparent;color:#666666;cursor:pointer;margin-bottom:-2px;transition:all 0.2s ease;">
             🎯 I already know the country
           </button>
         </div>
@@ -1568,29 +1571,36 @@
               <div class="form-group span-2">
                 <label>Target Country to Analyze (Required)</label>
                 <div class="custom-select-wrapper">
-                  <div class="input-control custom-select-trigger" id="targetCountryTrigger" onclick="toggleTargetCountryDropdown()">
+                  <div class="input-control custom-select-trigger" id="targetCountryTrigger"
+                    onclick="toggleTargetCountryDropdown()">
                     <span id="selectedTargetCountryText">🇨🇦 Canada</span>
                     <span style="font-size: 12px; color: #666666;">▼</span>
                   </div>
                   <div class="custom-select-dropdown" id="targetCountryDropdown">
-                    <input type="text" class="custom-select-search" id="targetCountrySearch" placeholder="Search target country..." oninput="filterTargetCountries(this.value)" onclick="event.stopPropagation()" />
+                    <input type="text" class="custom-select-search" id="targetCountrySearch"
+                      placeholder="Search target country..." oninput="filterTargetCountries(this.value)"
+                      onclick="event.stopPropagation()" />
                     <div id="targetCountryListOptions"></div>
                   </div>
                 </div>
                 <input type="hidden" id="targetCountryValue" value="Canada" />
-                <p style="font-size:12px;color:#666;margin-top:6px;">Select the specific country you want to evaluate.</p>
+                <p style="font-size:12px;color:#666;margin-top:6px;">Select the specific country you want to evaluate.
+                </p>
               </div>
 
               <!-- 2. Passport Nationality (Optional) -->
               <div class="form-group">
                 <label>Passport Nationality (Optional)</label>
                 <div class="custom-select-wrapper">
-                  <div class="input-control custom-select-trigger" id="tab2NationalityTrigger" onclick="toggleTab2NationalityDropdown()">
+                  <div class="input-control custom-select-trigger" id="tab2NationalityTrigger"
+                    onclick="toggleTab2NationalityDropdown()">
                     <span id="selectedTab2NationalityText">🌐 Not specified (Any passport)</span>
                     <span style="font-size: 12px; color: #666666;">▼</span>
                   </div>
                   <div class="custom-select-dropdown" id="tab2NationalityDropdown">
-                    <input type="text" class="custom-select-search" id="tab2NationalitySearch" placeholder="Search country..." oninput="filterTab2Countries(this.value)" onclick="event.stopPropagation()" />
+                    <input type="text" class="custom-select-search" id="tab2NationalitySearch"
+                      placeholder="Search country..." oninput="filterTab2Countries(this.value)"
+                      onclick="event.stopPropagation()" />
                     <div id="tab2CountryListOptions"></div>
                   </div>
                 </div>
@@ -1600,7 +1610,9 @@
               <!-- 3. Age (Optional) -->
               <div class="form-group">
                 <label for="tab2Age">Age (Optional)</label>
-                <input type="number" id="tab2Age" name="tab2Age" placeholder="e.g. 28 (Leave blank for no preference)" min="18" max="80" style="width:100%;padding:12px 16px;border:1px solid #e5e5e5;border-radius:8px;font-size:15px;" />
+                <input type="number" id="tab2Age" name="tab2Age" placeholder="e.g. 28 (Leave blank for no preference)"
+                  min="18" max="80"
+                  style="width:100%;padding:12px 16px;border:1px solid #e5e5e5;border-radius:8px;font-size:15px;" />
                 <p style="font-size:12px;color:#999;margin-top:6px;">Leave empty if you don't want to specify age.</p>
               </div>
 
@@ -1619,7 +1631,8 @@
               <!-- 5. Profession / Occupation (Optional) -->
               <div class="form-group">
                 <label for="tab2Profession">Profession / Occupation (Optional)</label>
-                <input type="text" id="tab2Profession" placeholder="e.g. Software Engineer, Doctor (Leave blank for no preference)" />
+                <input type="text" id="tab2Profession"
+                  placeholder="e.g. Software Engineer, Doctor (Leave blank for no preference)" />
               </div>
 
               <!-- 6. Education Level (Optional) -->
@@ -1653,7 +1666,8 @@
               <div class="form-group span-2">
                 <label for="tab2Budget">Current Monthly Expenses & Currency (Optional)</label>
                 <div style="display: flex; gap: 12px; flex-wrap: wrap; width: 100%;">
-                  <input type="number" id="tab2Budget" placeholder="e.g. 50000 (optional)" style="flex: 1 1 300px; width: 100%; min-width: 0;" />
+                  <input type="number" id="tab2Budget" placeholder="e.g. 50000 (optional)"
+                    style="flex: 1 1 300px; width: 100%; min-width: 0;" />
                   <select id="tab2Currency" style="flex: 1 1 220px; width: 100%; min-width: 0;">
                     <option value="INR" selected>🇮🇳 Indian Rupee (₹ INR)</option>
                     <option value="USD">🇺🇸 US Dollar ($ USD)</option>
@@ -1674,7 +1688,8 @@
               <!-- 9. Additional Personal Context (Optional) -->
               <div class="form-group span-2">
                 <label for="tab2AdditionalContext">Additional Details or Specific Questions (Optional)</label>
-                <textarea id="tab2AdditionalContext" rows="3" placeholder="e.g. Interested in Express Entry PR, have 2 kids, prefer coastal cities..."></textarea>
+                <textarea id="tab2AdditionalContext" rows="3"
+                  placeholder="e.g. Interested in Express Entry PR, have 2 kids, prefer coastal cities..."></textarea>
               </div>
 
             </div>
@@ -4019,7 +4034,7 @@
         if (btn) { btn.disabled = false; btn.textContent = '💳 Pay ₹10 via Razorpay'; }
 
         const options = {
-          key: 'rzp_test_TPh0s4IOtmx3jT',
+          key: 'rzp_live_TPz8ZyP0sUXAAQ',
           amount,
           currency,
           name: 'SettleIQ',
@@ -4243,8 +4258,7 @@
   </div>
 
   <!-- BUY TOKENS MODAL (RAZORPAY) -->
-  <div class="signin-modal-overlay" id="buyTokensModalOverlay"
-       onclick="if(event.target===this)closeBuyTokensModal()">
+  <div class="signin-modal-overlay" id="buyTokensModalOverlay" onclick="if(event.target===this)closeBuyTokensModal()">
     <div class="signin-modal" style="max-width:400px;text-align:center;">
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
@@ -4261,8 +4275,8 @@
         <div style="font-size:32px;font-weight:800;color:#000;">₹10</div>
       </div>
 
-      <button id="razorpayPayBtn" onclick="initiateRazorpayPayment()"
-        class="signin-modal-btn primary" style="margin-bottom:8px;">
+      <button id="razorpayPayBtn" onclick="initiateRazorpayPayment()" class="signin-modal-btn primary"
+        style="margin-bottom:8px;">
         💳 Pay ₹10 via Razorpay
       </button>
 
@@ -4271,28 +4285,24 @@
       </p>
 
       <div style="font-size:13px;color:#666;cursor:pointer;text-decoration:underline;margin-bottom:8px;"
-           onclick="toggleEliteInput()">Have an elite access code?</div>
+        onclick="toggleEliteInput()">Have an elite access code?</div>
 
-      <div id="eliteInputSection"
-           style="display:none;margin-top:8px;text-align:left;background:#f9f9f9;
+      <div id="eliteInputSection" style="display:none;margin-top:8px;text-align:left;background:#f9f9f9;
                   padding:12px;border:1px solid #e5e5e5;border-radius:8px;">
         <label style="display:block;font-size:12px;font-weight:600;color:#333;margin-bottom:4px;">
           Secret Elite Code
         </label>
         <div style="display:flex;gap:8px;">
-          <input type="text" id="eliteCodeInput" placeholder="Enter code"
-            style="flex:1;padding:8px 12px;border:1px solid #e5e5e5;
+          <input type="text" id="eliteCodeInput" placeholder="Enter code" style="flex:1;padding:8px 12px;border:1px solid #e5e5e5;
                    border-radius:6px;font-size:13px;outline:none;" />
-          <button onclick="activateEliteCode()"
-            style="background:#000;color:#fff;border:none;padding:8px 14px;
+          <button onclick="activateEliteCode()" style="background:#000;color:#fff;border:none;padding:8px 14px;
                    border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">
             Activate
           </button>
         </div>
       </div>
 
-      <button class="signin-modal-btn secondary" style="margin-top:12px;"
-              onclick="closeBuyTokensModal()">Close</button>
+      <button class="signin-modal-btn secondary" style="margin-top:12px;" onclick="closeBuyTokensModal()">Close</button>
     </div>
   </div>
 
