@@ -15,6 +15,11 @@ const razorpay = new Razorpay({
   key_secret: process.env.RAZORPAY_KEY_SECRET,
 });
 
+const { initializeApp: initFirebaseAdmin } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
+initFirebaseAdmin({ projectId: 'settleiq-ba374' });
+const db = getFirestore();
+
 console.log('API Key loaded:', process.env.GEMINI_API_KEY ? 'YES' : 'NO');
 
 const app = express();
@@ -389,6 +394,7 @@ app.post('/api/create-order', async (req, res) => {
       amount: 1000,
       currency: 'INR',
       receipt: `rcpt_${userId.substring(0, 10)}_${Date.now()}`,
+      notes: { userId: userId },
     });
     res.json({ order_id: order.id, amount: order.amount, currency: order.currency });
   } catch (err) {
@@ -410,6 +416,44 @@ app.post('/api/verify-payment', (req, res) => {
     return res.status(400).json({ success: false, error: 'Signature mismatch' });
   }
   res.json({ success: true, tokensToAdd: 3 });
+});
+
+const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || 'settleiq_webhook_2026';
+
+app.post('/api/razorpay-webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+  try {
+    const signature = req.headers['x-razorpay-signature'];
+    const expectedSig = crypto
+      .createHmac('sha256', webhookSecret)
+      .update(req.body)
+      .toString('hex');
+
+    if (signature !== expectedSig) {
+      return res.status(400).json({ error: 'Invalid signature' });
+    }
+
+    const event = JSON.parse(req.body);
+
+    if (event.event === 'payment.captured') {
+      const userId = event.payload.payment.entity.notes &&
+                     event.payload.payment.entity.notes.userId;
+
+      if (userId) {
+        const userRef = db.collection('users').doc(userId);
+        await db.runTransaction(async (t) => {
+          const snap = await t.get(userRef);
+          const current = snap.exists ? (Number(snap.data().tokens) || 0) : 0;
+          t.set(userRef, { tokens: current + 3 }, { merge: true });
+        });
+        console.log('Webhook: added 3 tokens to user', userId);
+      }
+    }
+
+    res.json({ status: 'ok' });
+  } catch (err) {
+    console.error('Webhook error:', err);
+    res.status(500).json({ error: err.message });
+  }
 });
 
 const PORT = process.env.PORT || 3000;
