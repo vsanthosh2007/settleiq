@@ -405,30 +405,23 @@ app.post('/api/create-order', async (req, res) => {
 
 app.post('/api/verify-payment', (req, res) => {
   try {
+    const nodeCrypto = require('crypto');
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
-
-    console.log('=== VERIFY PAYMENT DEBUG ===');
-    console.log('order_id:', razorpay_order_id);
-    console.log('payment_id:', razorpay_payment_id);
-    console.log('KEY_SECRET starts with:', process.env.RAZORPAY_KEY_SECRET ? process.env.RAZORPAY_KEY_SECRET.substring(0, 8) : 'MISSING');
 
     if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
       return res.status(400).json({ success: false, error: 'Missing fields' });
     }
 
-    const bodyString = String(razorpay_order_id) + '|' + String(razorpay_payment_id);
-    const secretString = String(process.env.RAZORPAY_KEY_SECRET);
+    const bodyStr = String(razorpay_order_id) + '|' + String(razorpay_payment_id);
+    const secretStr = String(process.env.RAZORPAY_KEY_SECRET);
 
-    console.log('body string:', bodyString);
-    console.log('secret type:', typeof secretString);
+    const hmac = nodeCrypto.createHmac('sha256', secretStr);
+    hmac.update(bodyStr);
+    const expected = hmac.digest('hex');
 
-    const expected = crypto
-      .createHmac('sha256', secretString)
-      .update(bodyString)
-      .toString('hex');
-
-    console.log('expected sig:', expected);
-    console.log('received sig:', razorpay_signature);
+    console.log('body:', bodyStr);
+    console.log('expected:', expected);
+    console.log('received:', razorpay_signature);
     console.log('match:', expected === razorpay_signature);
 
     if (expected !== razorpay_signature) {
