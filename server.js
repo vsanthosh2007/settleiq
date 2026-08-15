@@ -103,7 +103,7 @@ function extractAndParseJSON(rawText) {
     clean = clean.substring(start, end + 1);
   }
 
-  try { return JSON.parse(clean); } catch(e1) {}
+  try { return JSON.parse(clean); } catch (e1) { }
 
   try {
     const fixed = clean
@@ -114,7 +114,7 @@ function extractAndParseJSON(rawText) {
       .replace(/\\'/g, "'")
       .replace(/([^\\])\\([^"\\\/bfnrtu])/g, '$1\\\\$2');
     return JSON.parse(fixed);
-  } catch(e2) {}
+  } catch (e2) { }
 
   try {
     const countriesMatch = clean.match(/"countries"\s*:\s*(\[[\s\S]*?\])\s*,\s*"comparisonTable"/);
@@ -122,7 +122,7 @@ function extractAndParseJSON(rawText) {
       const partial = '{"countries":' + countriesMatch[1] + ',"comparisonTable":{},"summary":"Report generated.","finalVerdict":"See country cards above.","bestMatch":""}';
       return JSON.parse(partial);
     }
-  } catch(e3) {}
+  } catch (e3) { }
 
   return null;
 }
@@ -439,14 +439,14 @@ const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || 'settleiq_webhook_2
 
 app.post('/api/razorpay-webhook', express.raw({ type: '*/*' }), async (req, res) => {
   try {
-    const bodyStr = Buffer.isBuffer(req.body) 
-      ? req.body.toString() 
+    const bodyStr = Buffer.isBuffer(req.body)
+      ? req.body.toString()
       : JSON.stringify(req.body);
     const signature = req.headers['x-razorpay-signature'];
     const expectedSig = crypto
       .createHmac('sha256', webhookSecret)
       .update(bodyStr)
-      .toString('hex');
+      .digest('hex');
 
     if (signature !== expectedSig) {
       return res.status(400).json({ error: 'Invalid signature' });
@@ -456,7 +456,7 @@ app.post('/api/razorpay-webhook', express.raw({ type: '*/*' }), async (req, res)
 
     if (event.event === 'payment.captured') {
       const userId = event.payload.payment.entity.notes &&
-                     event.payload.payment.entity.notes.userId;
+        event.payload.payment.entity.notes.userId;
 
       if (userId) {
         const userRef = db.collection('users').doc(userId);
