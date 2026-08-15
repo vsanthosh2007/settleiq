@@ -5,8 +5,15 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const fs = require('fs');
 const path = require('path');
+const Razorpay = require('razorpay');
+const crypto = require('crypto');
 
 dotenv.config();
+
+const razorpay = new Razorpay({
+  key_id: process.env.RAZORPAY_KEY_ID,
+  key_secret: process.env.RAZORPAY_KEY_SECRET,
+});
 
 console.log('API Key loaded:', process.env.GEMINI_API_KEY ? 'YES' : 'NO');
 
@@ -372,6 +379,37 @@ process.on('unhandledRejection', (reason) => {
 
 process.on('uncaughtException', (err) => {
   console.error('Uncaught exception:', err.message);
+});
+
+app.post('/api/create-order', async (req, res) => {
+  try {
+    const { userId } = req.body;
+    if (!userId) return res.status(400).json({ error: 'userId required' });
+    const order = await razorpay.orders.create({
+      amount: 1000,
+      currency: 'INR',
+      receipt: `rcpt_${userId.substring(0, 10)}_${Date.now()}`,
+    });
+    res.json({ order_id: order.id, amount: order.amount, currency: order.currency });
+  } catch (err) {
+    console.error('Razorpay create-order error:', err);
+    res.status(500).json({ error: 'Order creation failed' });
+  }
+});
+
+app.post('/api/verify-payment', (req, res) => {
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    return res.status(400).json({ success: false, error: 'Missing fields' });
+  }
+  const expected = crypto
+    .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+    .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+    .toString('hex');
+  if (expected !== razorpay_signature) {
+    return res.status(400).json({ success: false, error: 'Signature mismatch' });
+  }
+  res.json({ success: true, tokensToAdd: 3 });
 });
 
 const PORT = process.env.PORT || 3000;

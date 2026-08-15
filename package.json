@@ -18,6 +18,7 @@
     "express-rate-limit": "^8.6.1",
     "helmet": "^8.3.0",
     "hpp": "^0.2.3",
+    "razorpay": "^2.9.8",
     "xss-clean": "^0.1.4"
   }
 }

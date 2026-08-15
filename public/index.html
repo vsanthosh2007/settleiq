@@ -29,6 +29,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <!-- PDF & Markdown Libraries with defer -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -3883,7 +3884,7 @@
     // TOKEN SYSTEM & ELITE PLAN STATE
     let userTokens = 0;
     let isElite = false;
-    const ACTUAL_UPI_ID = 'herobrain383@oksbi'; // Replace with actual UPI ID if needed
+
 
     // Split hardcoded secret code into three parts
     const ELITE_SECRET_PARTS = ['SETTLEIQ', 'ELITE', 'ACCESS2026'];
@@ -3981,32 +3982,9 @@
 
     function showBuyTokensModal() {
       const overlay = document.getElementById('buyTokensModalOverlay');
-      if (!overlay) return;
-
-      const upiLink = `upi://pay?pa=${encodeURIComponent(ACTUAL_UPI_ID)}&pn=SettleIQ&am=10&cu=INR&tn=SettleIQ+3+Tokens`;
-      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiLink)}`;
-
-      const qrImg = document.getElementById('upiQRCodeImg');
-      if (qrImg) qrImg.src = qrUrl;
-
-      const upiText = document.getElementById('upiIdTextDisplay');
-      if (upiText) upiText.textContent = ACTUAL_UPI_ID;
-
-      const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobi/i.test(navigator.userAgent);
-      const mobileContainer = document.getElementById('mobilePayButtonContainer');
-      const mobilePayLink = document.getElementById('mobileUPIPayLink');
-      const instructionText = document.getElementById('upiInstructionText');
-
-      if (isMobile) {
-        if (mobileContainer) mobileContainer.style.display = 'block';
-        if (mobilePayLink) mobilePayLink.href = upiLink;
-        if (instructionText) instructionText.textContent = 'On mobile tap Pay Now via UPI to open your payment app.';
-      } else {
-        if (mobileContainer) mobileContainer.style.display = 'none';
-        if (instructionText) instructionText.textContent = 'On mobile tap Pay Now via UPI to open your payment app. On desktop scan the QR code above with any UPI app.';
-      }
-
-      overlay.classList.add('active');
+      if (overlay) overlay.classList.add('active');
+      const eliteSec = document.getElementById('eliteInputSection');
+      if (eliteSec) eliteSec.style.display = 'none';
     }
 
     function closeBuyTokensModal() {
@@ -4022,36 +4000,90 @@
       eliteSec.style.display = eliteSec.style.display === 'none' ? 'block' : 'none';
     }
 
-    async function submitPaymentUTR() {
-      const utrInput = document.getElementById('utrNumberInput');
-      const utrVal = utrInput ? utrInput.value.trim() : '';
-      if (!utrVal) {
-        showToast('⚠️ Please enter your UTR transaction number.');
-        return;
-      }
-      if (typeof firebase === 'undefined' || !firebase.auth || !db) return;
+    async function initiateRazorpayPayment() {
       const user = firebase.auth().currentUser;
-      if (!user) {
-        showSignInModal();
-        return;
-      }
+      if (!user) { showSignInModal(); return; }
+
+      const btn = document.getElementById('razorpayPayBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
+
       try {
-        await db.collection('payment_requests').add({
-          userId: user.uid,
-          userEmail: user.email || '',
-          utrNumber: utrVal,
-          amount: 10,
-          tokensRequested: 3,
-          status: 'pending',
-          timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        const res = await fetch('/api/create-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: user.uid })
         });
-        showToast('Payment received. Tokens will be added within 24 hours');
-        if (utrInput) utrInput.value = '';
-        closeBuyTokensModal();
+        const { order_id, amount, currency, error } = await res.json();
+        if (error) throw new Error(error);
+
+        if (btn) { btn.disabled = false; btn.textContent = '💳 Pay ₹10 via Razorpay'; }
+
+        const options = {
+          key: 'rzp_test_TPh0s4IOtmx3jT',
+          amount,
+          currency,
+          name: 'SettleIQ',
+          description: '3 Immigration Report Tokens',
+          order_id,
+          prefill: { name: user.displayName || '', email: user.email || '' },
+          theme: { color: '#000000' },
+          handler: async function (response) {
+            const vRes = await fetch('/api/verify-payment', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              })
+            });
+            const vData = await vRes.json();
+            if (vData.success) {
+              await addTokensToFirestore(user.uid, vData.tokensToAdd || 3, response.razorpay_payment_id);
+              closeBuyTokensModal();
+              showToast('✅ Payment successful! 3 tokens added to your account.');
+            } else {
+              showToast('⚠️ Payment verification failed. Contact support.');
+            }
+          },
+          modal: {
+            ondismiss: () => {
+              showToast('Payment cancelled.');
+              if (btn) { btn.disabled = false; btn.textContent = '💳 Pay ₹10 via Razorpay'; }
+            }
+          }
+        };
+
+        const rzp = new Razorpay(options);
+        rzp.on('payment.failed', (resp) => {
+          showToast('❌ Payment failed: ' + resp.error.description);
+          if (btn) { btn.disabled = false; btn.textContent = '💳 Pay ₹10 via Razorpay'; }
+        });
+        rzp.open();
+
       } catch (err) {
-        console.error('Error submitting UTR:', err);
-        showToast('⚠️ Error submitting payment: ' + err.message);
+        console.error('Razorpay error:', err);
+        showToast('⚠️ Error: ' + err.message);
+        if (btn) { btn.disabled = false; btn.textContent = '💳 Pay ₹10 via Razorpay'; }
       }
+    }
+
+    async function addTokensToFirestore(uid, tokensToAdd, paymentId) {
+      const userRef = db.collection('users').doc(uid);
+      await db.runTransaction(async (t) => {
+        const snap = await t.get(userRef);
+        const current = snap.exists ? (Number(snap.data().tokens) || 0) : 0;
+        t.set(userRef, { tokens: current + tokensToAdd }, { merge: true });
+        userTokens = current + tokensToAdd;
+      });
+      await db.collection('payments').add({
+        userId: uid,
+        paymentId: paymentId,
+        tokensAdded: tokensToAdd,
+        amount: 10,
+        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      updateNavbarTokenBadge();
     }
 
     async function activateEliteCode() {
@@ -4081,14 +4113,6 @@
       } else {
         showToast('Invalid code');
       }
-    }
-
-    function copyUPIID() {
-      navigator.clipboard.writeText(ACTUAL_UPI_ID).then(() => {
-        showToast('UPI ID copied to clipboard!');
-      }).catch(() => {
-        showToast(`UPI ID: ${ACTUAL_UPI_ID}`);
-      });
     }
 
     // FEEDBACK POPUP LOGIC & FIRESTORE SAVE
@@ -4218,70 +4242,57 @@
     </div>
   </div>
 
-  <!-- BUY TOKENS MODAL -->
-  <div class="signin-modal-overlay" id="buyTokensModalOverlay" onclick="if(event.target===this)closeBuyTokensModal()">
-    <div class="signin-modal" style="max-width: 440px; text-align: center;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+  <!-- BUY TOKENS MODAL (RAZORPAY) -->
+  <div class="signin-modal-overlay" id="buyTokensModalOverlay"
+       onclick="if(event.target===this)closeBuyTokensModal()">
+    <div class="signin-modal" style="max-width:400px;text-align:center;">
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
         <h3 style="margin-bottom:0;font-size:22px;">Buy Tokens</h3>
         <button onclick="closeBuyTokensModal()"
           style="background:none;border:none;font-size:22px;cursor:pointer;color:#666;">&times;</button>
       </div>
-      <p style="font-size:15px;font-weight:600;color:#111;margin-bottom:16px;">Rs 10 for 3 Tokens</p>
 
-      <!-- QR CODE CONTAINER -->
-      <div
-        style="margin: 0 auto 16px; background: #fff; padding: 12px; border: 1px solid #e5e5e5; border-radius: 12px; display: inline-block;">
-        <img id="upiQRCodeImg" src="" alt="UPI QR Code" style="width: 180px; height: 180px; display: block;" />
+      <div style="background:#f5f5f5;border:1px solid #e5e5e5;border-radius:12px;
+                  padding:24px;margin-bottom:20px;">
+        <div style="font-size:36px;margin-bottom:8px;">🪙</div>
+        <div style="font-size:22px;font-weight:800;color:#111;margin-bottom:4px;">3 Tokens</div>
+        <div style="font-size:14px;color:#666;margin-bottom:12px;">Generate 3 AI immigration reports</div>
+        <div style="font-size:32px;font-weight:800;color:#000;">₹10</div>
       </div>
 
-      <!-- COPYABLE UPI ID -->
-      <div
-        style="background:#f5f5f5;border:1px solid #e5e5e5;border-radius:8px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
-        <span style="font-size:13px;font-family:monospace;color:#111;" id="upiIdTextDisplay">settleiq@upi</span>
-        <button onclick="copyUPIID()"
-          style="background:#000;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-size:12px;cursor:pointer;font-weight:600;">Copy</button>
-      </div>
+      <button id="razorpayPayBtn" onclick="initiateRazorpayPayment()"
+        class="signin-modal-btn primary" style="margin-bottom:8px;">
+        💳 Pay ₹10 via Razorpay
+      </button>
 
-      <!-- MOBILE PAY BUTTON (Shown on Mobile only) -->
-      <div id="mobilePayButtonContainer" style="display:none;margin-bottom:12px;">
-        <a id="mobileUPIPayLink" href="#" class="signin-modal-btn primary"
-          style="text-decoration:none;display:inline-flex;">
-          📱 Pay Now via UPI
-        </a>
-      </div>
+      <p style="font-size:12px;color:#999;margin-bottom:16px;">
+        Supports UPI · Cards · Net Banking · Wallets
+      </p>
 
-      <!-- DESKTOP / MOBILE INSTRUCTIONS -->
-      <p id="upiInstructionText" style="font-size:12px;color:#666;margin-bottom:14px;line-height:1.5;"></p>
-
-      <p style="font-size:12px;color:#888;margin-bottom:18px;">Accepted: Google Pay, PhonePe, Paytm, BHIM and all UPI
-        apps</p>
-
-      <!-- UTR INPUT -->
-      <div style="text-align:left;margin-bottom:14px;">
-        <label style="display:block;font-size:13px;font-weight:600;color:#333;margin-bottom:6px;">Enter UTR Transaction
-          Number *</label>
-        <input type="text" id="utrNumberInput" placeholder="e.g. 123456789012"
-          style="width:100%;padding:12px;border:1px solid #e5e5e5;border-radius:8px;font-size:14px;outline:none;" />
-      </div>
-
-      <button class="signin-modal-btn primary" onclick="submitPaymentUTR()">Submit Payment</button>
-
-      <div style="margin-top:14px;font-size:13px;color:#666;cursor:pointer;text-decoration:underline;"
-        onclick="toggleEliteInput()">Activate Elite Code</div>
+      <div style="font-size:13px;color:#666;cursor:pointer;text-decoration:underline;margin-bottom:8px;"
+           onclick="toggleEliteInput()">Have an elite access code?</div>
 
       <div id="eliteInputSection"
-        style="display:none;margin-top:14px;text-align:left;background:#f9f9f9;padding:12px;border:1px solid #e5e5e5;border-radius:8px;">
-        <label style="display:block;font-size:12px;font-weight:600;color:#333;margin-bottom:4px;">Secret Elite
-          Code</label>
+           style="display:none;margin-top:8px;text-align:left;background:#f9f9f9;
+                  padding:12px;border:1px solid #e5e5e5;border-radius:8px;">
+        <label style="display:block;font-size:12px;font-weight:600;color:#333;margin-bottom:4px;">
+          Secret Elite Code
+        </label>
         <div style="display:flex;gap:8px;">
-          <input type="text" id="eliteCodeInput" placeholder="Enter secret code"
-            style="flex:1;padding:8px 12px;border:1px solid #e5e5e5;border-radius:6px;font-size:13px;outline:none;" />
+          <input type="text" id="eliteCodeInput" placeholder="Enter code"
+            style="flex:1;padding:8px 12px;border:1px solid #e5e5e5;
+                   border-radius:6px;font-size:13px;outline:none;" />
           <button onclick="activateEliteCode()"
-            style="background:#000;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">Activate</button>
+            style="background:#000;color:#fff;border:none;padding:8px 14px;
+                   border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">
+            Activate
+          </button>
         </div>
       </div>
 
-      <button class="signin-modal-btn secondary" style="margin-top:12px;" onclick="closeBuyTokensModal()">Close</button>
+      <button class="signin-modal-btn secondary" style="margin-top:12px;"
+              onclick="closeBuyTokensModal()">Close</button>
     </div>
   </div>
 
