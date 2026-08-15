@@ -404,18 +404,41 @@ app.post('/api/create-order', async (req, res) => {
 });
 
 app.post('/api/verify-payment', (req, res) => {
-  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
-  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
-    return res.status(400).json({ success: false, error: 'Missing fields' });
+  try {
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+
+    console.log('=== VERIFY PAYMENT DEBUG ===');
+    console.log('order_id:', razorpay_order_id);
+    console.log('payment_id:', razorpay_payment_id);
+    console.log('signature received:', razorpay_signature);
+    console.log('KEY_SECRET exists:', !!process.env.RAZORPAY_KEY_SECRET);
+    console.log('KEY_SECRET starts with:', process.env.RAZORPAY_KEY_SECRET ? process.env.RAZORPAY_KEY_SECRET.substring(0, 8) : 'MISSING');
+
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      console.log('ERROR: Missing fields');
+      return res.status(400).json({ success: false, error: 'Missing fields' });
+    }
+
+    const body = razorpay_order_id + '|' + razorpay_payment_id;
+    const expected = crypto
+      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+      .update(body)
+      .toString('hex');
+
+    console.log('expected sig:', expected);
+    console.log('match:', expected === razorpay_signature);
+
+    if (expected !== razorpay_signature) {
+      console.log('ERROR: Signature mismatch');
+      return res.status(400).json({ success: false, error: 'Signature mismatch' });
+    }
+
+    console.log('SUCCESS: Payment verified');
+    res.json({ success: true, tokensToAdd: 3 });
+  } catch (err) {
+    console.error('Verify error:', err);
+    res.status(500).json({ error: err.message });
   }
-  const expected = crypto
-    .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
-    .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-    .toString('hex');
-  if (expected !== razorpay_signature) {
-    return res.status(400).json({ success: false, error: 'Signature mismatch' });
-  }
-  res.json({ success: true, tokensToAdd: 3 });
 });
 
 const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || 'settleiq_webhook_2026';
