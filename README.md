@@ -44,6 +44,27 @@ complete personalized report in 30 seconds.
 - Hosting: Render
 
 ---
+
+## Architecture
+
+```mermaid
+graph TD
+    A[User Browser] --> B[Google Sign-In - Firebase Auth]
+    B --> C[SettleIQ - Node.js / Express Server]
+    C --> D[Razorpay - Payment Order & Verify]
+    D --> E{Payment Success?}
+    E -- Yes --> F[Gemini API - Generate Advisory]
+    E -- No --> G[Block Report Generation]
+    F --> H[jsPDF - Build PDF Report]
+    H --> I[Firestore - Save Report]
+    I --> J[User Downloads PDF]
+```
+
+> **AI judgment note:** Gemini is used only for advisory content generation.
+> PDF rendering uses jsPDF (not AI) — a conscious choice for consistency across devices.
+> Payment verification happens server-side with Razorpay signature validation before any AI call is made.
+
+---
 ## License
 
 MIT License — open source and free to use.
