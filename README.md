@@ -17,7 +17,7 @@ SettleIQ is an AI-powered immigration research tool that helps people from any p
 - AI settlement report analyzing 24 factors across 50+ countries
 - Salary, tax, net take-home pay breakdown per country
 - PR timeline and citizenship pathway
-- Cost of living — rent, groceries, transport, utilities
+- Cost of living - rent, groceries, transport, utilities
 - GPI 2026 safety ranking
 - Job market demand and top hiring companies
 - Visa process and requirements
@@ -64,4 +64,4 @@ graph TD
 
 ## License
 
-Proprietary — All Rights Reserved. Copyright (c) 2026 Vijaya Ragavan Santhosh. See [LICENSE](./LICENSE) for full terms.
+Proprietary — All Rights Reserved. Copyright (c) 2026 V Santhosh. See [LICENSE](./LICENSE) for full terms.
